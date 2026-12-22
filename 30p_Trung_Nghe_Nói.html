@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>30p Trung Nghe Nói</title>
+
+  <!-- iOS & Android PWA Meta Tags (Full-screen Standalone) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="30p Trung">
+  <meta name="theme-color" content="#F2F2F7">
+
+  <!-- Inline Web App Manifest for Standalone Mode -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"30p Trung Nghe Nói","short_name":"30p Trung","start_url":".","display":"standalone","orientation":"portrait","background_color":"%23F2F2F7","theme_color":"%230D9488"}'>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230D9488'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='88' font-family='sans-serif' font-weight='bold'>中</text></svg>">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      overscroll-behavior-y: none;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F2F2F7;
+      color: #1C1C1E;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(76px + var(--safe-bottom));
+    }
+    .safe-header {
+      padding-top: calc(10px + var(--safe-top));
+    }
+    .zh-text {
+      font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .ios-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.02);
+    }
+    .ios-tabbar {
+      padding-bottom: var(--safe-bottom);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 0.5px solid rgba(0,0,0,0.1);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .recording-pulse {
+      position: relative;
+    }
+    .recording-pulse::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #EF4444;
+      animation: pulse-ring 1.3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#F2F2F7]/90 backdrop-blur-md border-b border-black/5 px-4 pb-2.5 safe-header">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">30p Trung Nghe Nói</h1>
+        <div class="flex items-center gap-2.5 text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">
+          <span class="flex items-center gap-1 font-semibold text-teal-700">
+            <span>🔥</span> <span id="streak-count">0</span> ngày
+          </span>
+          <span class="text-slate-300">•</span>
+          <span class="flex items-center gap-1">
+            <span>⏱️</span> Hôm nay: <strong id="today-minutes" class="text-slate-800">0</strong>/30p
+          </span>
+        </div>
+      </div>
+      <button onclick="openInstallModal()" class="shrink-0 flex items-center gap-1 bg-white text-teal-700 border border-teal-100 shadow-sm px-2.5 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap active:scale-95 transition">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+        </svg>
+        Cài iPhone
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-3 pb-6 space-y-4">
+
+    <!-- Compact Persistent 3-Phase Timer Widget -->
+    <section class="ios-card p-3.5 border border-slate-100">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span id="phase-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-700">PHA 1/3</span>
+          <span id="phase-name" class="text-xs font-semibold text-slate-700">Nghe chủ động</span>
+        </div>
+        <div class="font-mono text-2xl font-bold text-slate-900 tracking-tight" id="timer-display">10:00</div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex gap-0.5 mb-3">
+        <div class="h-full flex-1 bg-slate-200 overflow-hidden rounded-l-full">
+          <div id="bar-0" class="h-full bg-teal-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="h-full flex-1 bg-slate-200 overflow-hidden">
+          <div id="bar-1" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="h-full flex-1 bg-slate-200 overflow-hidden rounded-r-full">
+          <div id="bar-2" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-toggle-timer" onclick="toggleTimer()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm py-2.5 rounded-xl active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+          <span id="timer-btn-icon">▶</span>
+          <span id="timer-btn-text">Bắt đầu</span>
+        </button>
+        <button onclick="nextPhase()" title="Chuyển pha" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl active:scale-95 transition">
+          Chuyển pha ⏭
+        </button>
+        <button onclick="resetTimer()" title="Đặt lại" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl active:scale-95 transition">
+          ↺
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: LESSONS -->
+    <div id="view-lessons" class="space-y-3">
+      <!-- Topic Tabs -->
+      <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl gap-1">
+        <button id="tab-daily" onclick="switchCategory('daily')" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+          💬 Hàng ngày (15)
+        </button>
+        <button id="tab-factory" onclick="switchCategory('factory')" class="py-2 rounded-lg text-xs font-bold text-slate-600 transition">
+          🏭 Nhà máy & KT (15)
+        </button>
+      </div>
+
+      <!-- Global Display Toggles -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-pinyin" checked onchange="renderLessons()" class="w-4 h-4 accent-teal-600 rounded">
+            Pinyin
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-meaning" checked onchange="renderLessons()" class="w-4 h-4 accent-teal-600 rounded">
+            Nghĩa Việt
+          </label>
+        </div>
+        <span class="text-xs font-medium text-slate-500">
+          Đã thuộc: <strong id="mastered-count" class="text-teal-700">0/30</strong>
+        </span>
+      </div>
+
+      <!-- Lesson Cards Container -->
+      <div id="lesson-list" class="space-y-3"></div>
+    </div>
+
+    <!-- VIEW 2: SPEAKING & REFLEX FLASHCARD -->
+    <div id="view-practice" class="hidden space-y-4">
+      <div class="ios-card p-5 text-center space-y-4">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="fc-category" class="px-2.5 py-1 bg-slate-100 rounded-full font-semibold text-slate-600">Chủ đề</span>
+          <button onclick="nextFlashcard()" class="text-teal-600 font-semibold active:opacity-70">Đổi câu khác ↻</button>
+        </div>
+
+        <div class="py-4">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Nói sang tiếng Trung:</p>
+          <h2 id="fc-vi" class="text-xl font-bold text-slate-900 leading-snug">Đang tải...</h2>
+        </div>
+
+        <!-- Hidden Answer Box -->
+        <div id="fc-answer" class="hidden bg-teal-50/70 border border-teal-100 rounded-2xl p-4 space-y-2">
+          <p id="fc-zh" class="zh-text text-3xl font-bold text-teal-900"></p>
+          <p id="fc-pinyin" class="text-sm font-medium text-teal-700"></p>
+          <div class="flex justify-center gap-2 pt-2">
+            <button onclick="speakCurrentFlashcard(0.75)" class="px-3.5 py-1.5 bg-white border border-teal-200 text-teal-700 rounded-full text-xs font-semibold active:scale-95 transition">🐢 0.75x</button>
+            <button onclick="speakCurrentFlashcard(1.0)" class="px-3.5 py-1.5 bg-teal-600 text-white rounded-full text-xs font-semibold active:scale-95 transition">🔊 1.0x</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-2.5 pt-2">
+          <button id="btn-fc-record" onclick="recordFlashcard()" class="w-full py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span>🎙️</span> <span id="fc-record-text">Thu âm & Kiểm tra</span>
+          </button>
+          <button id="btn-fc-reveal" onclick="toggleFlashcardAnswer()" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm active:scale-[0.98] transition">
+            Hiện đáp án
+          </button>
+        </div>
+
+        <!-- Speech Recognition Feedback -->
+        <div id="fc-feedback" class="hidden text-left bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+          <div class="font-semibold text-slate-500">Máy nghe được:</div>
+          <div id="fc-transcript" class="zh-text text-base font-bold text-slate-800"></div>
+          <div id="fc-score" class="font-semibold pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Mini Speech Tip -->
+      <div class="bg-amber-50 border border-amber-200/70 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed">
+        <strong>Mẹo 10 phút phản xạ:</strong> Đừng nhìn đáp án ngay. Đọc nghĩa tiếng Việt, tự bật ra câu tiếng Trung trong 3 giây, sau đó bấm <em>Hiện đáp án</em> và nhại lại 2 lần theo giọng mẫu 1.0x.
+      </div>
+    </div>
+
+    <!-- VIEW 3: TIMER GUIDE & STATS -->
+    <div id="view-guide" class="hidden space-y-3">
+      <div class="ios-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Lộ trình 30 phút mỗi ngày</h2>
+        <div class="space-y-2.5 text-sm">
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-100">
+            <div class="font-bold text-teal-800">Pha 1: Nghe chủ động (10 phút)</div>
+            <p class="text-xs text-teal-700 mt-1">Tắt công tắc <em>Pinyin</em> và <em>Nghĩa Việt</em>. Bấm nghe mẫu 0.75x trước, đoán nghĩa rồi mới mở lại để kiểm tra tai.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-100">
+            <div class="font-bold text-amber-800">Pha 2: Nhại / Shadowing (10 phút)</div>
+            <p class="text-xs text-amber-700 mt-1">Bật tốc độ 1.0x và nói chồng lên giọng đọc ngay lập tức. Chú ý thanh điệu (4 thanh) và ngắt nghỉ tự nhiên.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-100">
+            <div class="font-bold text-rose-800">Pha 3: Ghép câu & Phản xạ (10 phút)</div>
+            <p class="text-xs text-rose-700 mt-1">Chuyển sang tab <strong>Phản xạ</strong>. Nhìn nghĩa tiếng Việt, tự nói ra câu tiếng Trung và bấm ghi âm so sánh.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ios-card p-4 space-y-2">
+        <h3 class="text-sm font-bold text-slate-900">Thống kê học tập</h3>
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <div class="text-lg font-bold text-teal-700" id="stat-streak">0</div>
+            <div class="text-[11px] text-slate-500">Chuỗi ngày</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <div class="text-lg font-bold text-slate-900" id="stat-today">0p</div>
+            <div class="text-[11px] text-slate-500">Hôm nay</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <div class="text-lg font-bold text-amber-600" id="stat-mastered">0/30</div>
+            <div class="text-[11px] text-slate-500">Đã thuộc</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Tab Bar (iOS Native Style) -->
+  <nav class="ios-tabbar fixed bottom-0 inset-x-0 z-40">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-[60px]">
+      <button onclick="switchView('lessons')" id="nav-lessons" class="flex flex-col items-center justify-center gap-0.5 text-teal-600 font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <span class="text-[10px]">Bài học</span>
+      </button>
+      <button onclick="switchView('practice')" id="nav-practice" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+        </svg>
+        <span class="text-[10px]">Phản xạ</span>
+      </button>
+      <button onclick="switchView('guide')" id="nav-guide" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span class="text-[10px]">Lộ trình</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Notification (no alert) -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap max-w-[90vw] truncate"></div>
+
+  <!-- iOS Install Modal -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" onclick="closeInstallModal(event)">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Cài app Full-screen lên iPhone</h3>
+        <button onclick="closeInstallModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3 text-xs text-amber-900 leading-relaxed">
+        <strong>Lưu ý:</strong> Nếu bạn đang xem trong Gemini, khung viền Gemini và thanh tìm kiếm Safari sẽ vẫn hiện. Hãy đưa file ra ngoài trước để chạy toàn màn hình như app thật.
+      </div>
+      <ol class="space-y-3 text-sm text-slate-700">
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center">1</span>
+          <span>Tải file <strong>index.html</strong> về máy, hoặc đưa lên host miễn phí như <strong>GitHub Pages / Netlify / Vercel</strong>.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center">2</span>
+          <span>Mở đường link vừa tạo bằng trình duyệt <strong>Safari</strong> trên iPhone.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center">3</span>
+          <span>Bấm <strong>Chia sẻ (Share)</strong> → chọn <strong>Thêm vào Màn hình chính (Add to Home Screen)</strong> → <strong>Thêm</strong>.</span>
+        </li>
+      </ol>
+      <p class="text-[11px] text-slate-500 text-center">Mở app từ màn hình chính sẽ mất hẳn thanh tìm kiếm và viền ngoài của Gemini.</p>
+      <button onclick="closeInstallModal()" class="w-full py-2.5 bg-teal-600 text-white font-semibold rounded-xl text-sm">Đã hiểu</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DỮ LIỆU BÀI HỌC (30 CÂU THỰC TẾ)
+    // ==========================================
+    const LESSONS = [
+      // Giao tiếp hàng ngày (15 câu)
+      { id: 'd1', cat: 'daily', zh: '你好，最近怎么样？', py: 'Nǐ hǎo, zuìjìn zěnmeyàng?', vi: 'Chào bạn, dạo này thế nào?' },
+      { id: 'd2', cat: 'daily', zh: '不好意思，我听不懂。', py: 'Bù hǎoyìsi, wǒ tīng bù dǒng.', vi: 'Xin lỗi, tôi nghe không hiểu.' },
+      { id: 'd3', cat: 'daily', zh: '请再说一遍，慢一点。', py: 'Qǐng zài shuō yī biàn, màn yīdiǎn.', vi: 'Vui lòng nói lại một lần nữa, chậm một chút.' },
+      { id: 'd4', cat: 'daily', zh: '这个多少钱？', py: 'Zhège duōshao qián?', vi: 'Cái này bao nhiêu tiền?' },
+      { id: 'd5', cat: 'daily', zh: '可以便宜一点吗？', py: 'Kěyǐ piányi yīdiǎn ma?', vi: 'Có thể rẻ hơn một chút không?' },
+      { id: 'd6', cat: 'daily', zh: '请问洗手间在哪里？', py: 'Qǐngwèn xǐshǒujiān zài nǎlǐ?', vi: 'Cho hỏi nhà vệ sinh ở đâu?' },
+      { id: 'd7', cat: 'daily', zh: '你吃饭了吗？', py: 'Nǐ chīfàn le ma?', vi: 'Bạn ăn cơm chưa?' },
+      { id: 'd8', cat: 'daily', zh: '我点一份炒饭，不要辣。', py: 'Wǒ diǎn yī fèn chǎofàn, bù yào là.', vi: 'Tôi gọi một phần cơm rang, không cay.' },
+      { id: 'd9', cat: 'daily', zh: '麻烦你帮我一下。', py: 'Máfan nǐ bāng wǒ yīxià.', vi: 'Làm phiền bạn giúp tôi một chút.' },
+      { id: 'd10', cat: 'daily', zh: '谢谢你，太好了！', py: 'Xièxie nǐ, tài hǎo le!', vi: 'Cảm ơn bạn, tốt quá rồi!' },
+      { id: 'd11', cat: 'daily', zh: '没关系，别客气。', py: 'Méi guānxi, bié kèqi.', vi: 'Không sao đâu, đừng khách sáo.' },
+      { id: 'd12', cat: 'daily', zh: '你现在忙吗？', py: 'Nǐ xiànzài máng ma?', vi: 'Bây giờ bạn có bận không?' },
+      { id: 'd13', cat: 'daily', zh: '等我五分钟，马上到。', py: 'Děng wǒ wǔ fēnzhōng, mǎshàng dào.', vi: 'Chờ tôi 5 phút, tới ngay đây.' },
+      { id: 'd14', cat: 'daily', zh: '我们明天见。', py: 'Wǒmen míngtiān jiàn.', vi: 'Ngày mai gặp lại nhé.' },
+      { id: 'd15', cat: 'daily', zh: '你的微信是多少？', py: 'Nǐ de Wēixìn shì duōshao?', vi: 'WeChat của bạn là gì?' },
+
+      // Nhà máy & Kỹ thuật (15 câu)
+      { id: 'f1', cat: 'factory', zh: '这台机器出故障了。', py: 'Zhè tái jīqì chū gùzhàng le.', vi: 'Cái máy này bị lỗi rồi.' },
+      { id: 'f2', cat: 'factory', zh: '测试站报错了，请过来看看。', py: 'Cèshì zhàn bàocuò le, qǐng guòlái kànkan.', vi: 'Trạm test báo lỗi rồi, mời qua xem giúp.' },
+      { id: 'f3', cat: 'factory', zh: '把网线重新插拔一下。', py: 'Bǎ wǎngxiàn chóngxīn chābá yīxià.', vi: 'Rút ra cắm lại dây mạng một chút.' },
+      { id: 'f4', cat: 'factory', zh: '重启一下设备试试。', py: 'Chóngqǐ yīxià shèbèi shìshi.', vi: 'Khởi động lại thiết bị thử xem.' },
+      { id: 'f5', cat: 'factory', zh: '这个零件坏了，需要更换。', py: 'Zhège língjiàn huài le, xūyào gēnghuàn.', vi: 'Linh kiện này hỏng rồi, cần thay thế.' },
+      { id: 'f6', cat: 'factory', zh: '请向组长报告这个问题。', py: 'Qǐng xiàng zǔzhǎng bàogào zhège wèntí.', vi: 'Vui lòng báo cáo vấn đề này cho tổ trưởng.' },
+      { id: 'f7', cat: 'factory', zh: '现在要换班了，请做好交接。', py: 'Xiànzài yào huànbān le, qǐng zuòhǎo jiāojiē.', vi: 'Bây giờ đổi ca rồi, hãy bàn giao kỹ nhé.' },
+      { id: 'f8', cat: 'factory', zh: '帮我重新配置一下IP地址。', py: 'Bāng wǒ chóngxīn pèizhì yīxià IP dìzhǐ.', vi: 'Giúp tôi cấu hình lại địa chỉ IP chút.' },
+      { id: 'f9', cat: 'factory', zh: '这个产品测试不通过。', py: 'Zhège chǎnpǐn cèshì bù tōngguò.', vi: 'Sản phẩm này test không đạt (FAIL).' },
+      { id: 'f10', cat: 'factory', zh: '电源接通了吗？检查一下开关。', py: 'Diànyuán jiētōng le ma? Jiǎnchá yīxià kāiguān.', vi: 'Nguồn điện đã nối chưa? Kiểm tra công tắc xem.' },
+      { id: 'f11', cat: 'factory', zh: '请把不良品放到红色盒子里。', py: 'Qǐng bǎ bùliángpǐn fàng dào hóngsè hézi lǐ.', vi: 'Hãy để hàng lỗi (NG) vào hộp màu đỏ.' },
+      { id: 'f12', cat: 'factory', zh: '今天的生产任务完成了。', py: 'Jīntiān de shēngchǎn rènwu wánchéng le.', vi: 'Nhiệm vụ sản xuất hôm nay hoàn thành rồi.' },
+      { id: 'f13', cat: 'factory', zh: '注意安全，戴好防静电手环。', py: 'Zhùyì ānquán, dài hǎo fáng jìngdiàn shǒuhuán.', vi: 'Chú ý an toàn, đeo vòng chống tĩnh điện đúng cách.' },
+      { id: 'f14', cat: 'factory', zh: '网络连不上，可能是服务器问题。', py: 'Wǎngluò lián bù shàng, kěnéng shì fúwùqì wèntí.', vi: 'Không kết nối được mạng, có thể do lỗi máy chủ.' },
+      { id: 'f15', cat: 'factory', zh: '问题已经解决了，可以继续生产。', py: 'Wèntí yǐjīng jiějué le, kěyǐ jìxù shēngchǎn.', vi: 'Vấn đề đã được xử lý xong, có thể tiếp tục sản xuất.' }
+    ];
+
+    // ==========================================
+    // 2. QUẢN LÝ TRẠNG THÁI & LOCALSTORAGE
+    // ==========================================
+    const STORAGE_KEY = 'zh30p_app_state_v1';
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (!state.mastered) state.mastered = [];
+    if (!state.streak) state.streak = 0;
+    if (!state.lastStudyDate) state.lastStudyDate = '';
+    if (state.todayDate !== todayStr()) {
+      state.todayDate = todayStr();
+      state.todaySeconds = 0;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateStatsUI();
+    }
+
+    function addStudySeconds(sec) {
+      if (state.todayDate !== todayStr()) {
+        state.todayDate = todayStr();
+        state.todaySeconds = 0;
+      }
+      state.todaySeconds += sec;
+
+      // Update streak if user studied at least 1 minute today
+      if (state.todaySeconds >= 60 && state.lastStudyDate !== todayStr()) {
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        if (state.lastStudyDate === yesterday) {
+          state.streak += 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastStudyDate = todayStr();
+      }
+      saveState();
+    }
+
+    function updateStatsUI() {
+      const mins = Math.floor((state.todaySeconds || 0) / 60);
+      document.getElementById('streak-count').textContent = state.streak;
+      document.getElementById('today-minutes').textContent = mins;
+      document.getElementById('mastered-count').textContent = `${state.mastered.length}/${LESSONS.length}`;
+      document.getElementById('stat-streak').textContent = state.streak;
+      document.getElementById('stat-today').textContent = `${mins}p`;
+      document.getElementById('stat-mastered').textContent = `${state.mastered.length}/${LESSONS.length}`;
+    }
+
+    // ==========================================
+    // 3. ĐỒNG HỒ 3 PHA (10P / 10P / 10P)
+    // ==========================================
+    const PHASES = [
+      { name: 'Nghe chủ động', badge: 'PHA 1/3', duration: 600, colorClass: 'bg-teal-50 text-teal-700' },
+      { name: 'Nhại / Shadowing', badge: 'PHA 2/3', duration: 600, colorClass: 'bg-amber-50 text-amber-700' },
+      { name: 'Ghép câu & Phản xạ', badge: 'PHA 3/3', duration: 600, colorClass: 'bg-rose-50 text-rose-700' }
+    ];
+    let currentPhase = 0;
+    let timeLeft = PHASES[0].duration;
+    let timerInterval = null;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderTimer() {
+      const p = PHASES[currentPhase];
+      document.getElementById('phase-badge').textContent = p.badge;
+      document.getElementById('phase-badge').className = `px-2 py-0.5 rounded-md text-[11px] font-bold ${p.colorClass}`;
+      document.getElementById('phase-name').textContent = p.name;
+      document.getElementById('timer-display').textContent = formatTime(timeLeft);
+
+      for (let i = 0; i < 3; i++) {
+        const bar = document.getElementById(`bar-${i}`);
+        if (i < currentPhase) bar.style.width = '100%';
+        else if (i > currentPhase) bar.style.width = '0%';
+        else {
+          const pct = ((p.duration - timeLeft) / p.duration) * 100;
+          bar.style.width = `${pct}%`;
+        }
+      }
+    }
+
+    function toggleTimer() {
+      const btnText = document.getElementById('timer-btn-text');
+      const btnIcon = document.getElementById('timer-btn-icon');
+      const btn = document.getElementById('btn-toggle-timer');
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btnText.textContent = 'Tiếp tục';
+        btnIcon.textContent = '▶';
+        btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+        btn.classList.add('bg-teal-600', 'hover:bg-teal-700');
+      } else {
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            addStudySeconds(1);
+            renderTimer();
+          } else {
+            if (currentPhase < 2) {
+              currentPhase++;
+              timeLeft = PHASES[currentPhase].duration;
+              showToast(`Chuyển sang ${PHASES[currentPhase].name}!`);
+              renderTimer();
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              btnText.textContent = 'Hoàn thành!';
+              btnIcon.textContent = '🎉';
+              showToast('Chúc mừng! Bạn đã hoàn thành 30 phút hôm nay!');
+            }
+          }
+        }, 1000);
+        btnText.textContent = 'Tạm dừng';
+        btnIcon.textContent = '⏸';
+        btn.classList.remove('bg-teal-600', 'hover:bg-teal-700');
+        btn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+      }
+    }
+
+    function nextPhase() {
+      currentPhase = (currentPhase + 1) % 3;
+      timeLeft = PHASES[currentPhase].duration;
+      renderTimer();
+      showToast(`Đang ở ${PHASES[currentPhase].name}`);
+    }
+
+    function resetTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      currentPhase = 0;
+      timeLeft = PHASES[0].duration;
+      document.getElementById('timer-btn-text').textContent = 'Bắt đầu';
+      document.getElementById('timer-btn-icon').textContent = '▶';
+      const btn = document.getElementById('btn-toggle-timer');
+      btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+      btn.classList.add('bg-teal-600', 'hover:bg-teal-700');
+      renderTimer();
+    }
+
+    // ==========================================
+    // 4. HIỂN THỊ DANH SÁCH CÂU & PHÁT ÂM
+    // ==========================================
+    let currentCategory = 'daily';
+
+    function switchCategory(cat) {
+      currentCategory = cat;
+      const tabDaily = document.getElementById('tab-daily');
+      const tabFactory = document.getElementById('tab-factory');
+      if (cat === 'daily') {
+        tabDaily.className = 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        tabFactory.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 transition';
+      } else {
+        tabFactory.className = 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        tabDaily.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 transition';
+      }
+      renderLessons();
+    }
+
+    function speakText(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Trình duyệt không hỗ trợ đọc tự động.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleMastered(id) {
+      const idx = state.mastered.indexOf(id);
+      if (idx === -1) state.mastered.push(id);
+      else state.mastered.splice(idx, 1);
+      saveState();
+      renderLessons();
+    }
+
+    function renderLessons() {
+      const showPy = document.getElementById('toggle-pinyin').checked;
+      const showVi = document.getElementById('toggle-meaning').checked;
+      const container = document.getElementById('lesson-list');
+      const items = LESSONS.filter(x => x.cat === currentCategory);
+
+      container.innerHTML = items.map(item => {
+        const isDone = state.mastered.includes(item.id);
+        return `
+          <div class="ios-card p-4 border ${isDone ? 'border-teal-200 bg-teal-50/20' : 'border-slate-100'} transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1 flex-1">
+                <div class="zh-text text-xl font-bold text-slate-900 leading-snug">${item.zh}</div>
+                ${showPy ? `<div class="text-xs font-medium text-teal-700">${item.py}</div>` : `<div class="text-[11px] text-slate-300 italic">Đã ẩn Pinyin</div>`}
+                ${showVi ? `<div class="text-sm text-slate-600 pt-0.5">${item.vi}</div>` : `<div class="text-[11px] text-slate-300 italic">Đã ẩn nghĩa tiếng Việt</div>`}
+              </div>
+              <button onclick="toggleMastered('${item.id}')" title="Đánh dấu đã thuộc"
+                class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition active:scale-90
+                ${isDone ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-400'}">
+                ✓
+              </button>
+            </div>
+            <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-100">
+              <button onclick="speakText('${item.zh}', 0.75)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition">
+                🐢 0.75x
+              </button>
+              <button onclick="speakText('${item.zh}', 1.0)" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold active:scale-95 transition">
+                🔊 1.0x
+              </button>
+              <button onclick="quickRecord('${item.id}', '${item.zh}')" class="ml-auto px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold active:scale-95 transition">
+                🎙️ Nói thử
+              </button>
+            </div>
+            <div id="rec-res-${item.id}" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 5. NHẬN DIỆN GIỌNG NÓI & FLASHCARD
+    // ==========================================
+    function getRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+      const rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      return rec;
+    }
+
+    function normalizeZh(str) {
+      return (str || '').replace(/[，。？！、,.?!\s]/g, '').trim();
+    }
+
+    function quickRecord(id, targetZh) {
+      const rec = getRecognition();
+      const box = document.getElementById(`rec-res-${id}`);
+      if (!rec) {
+        showToast('Trình duyệt chưa hỗ trợ thu âm trực tiếp, hãy thử Safari mới nhất.');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `<span class="text-rose-600 font-semibold">● Đang nghe... Hãy đọc câu tiếng Trung</span>`;
+
+      rec.onresult = (e) => {
+        const heard = e.results[0][0].transcript;
+        const ok = normalizeZh(heard) === normalizeZh(targetZh);
+        box.innerHTML = `
+          <div>Nghe được: <strong class="zh-text text-slate-900">${heard}</strong></div>
+          <div class="${ok ? 'text-teal-600' : 'text-amber-600'} font-semibold mt-0.5">
+            ${ok ? '✅ Chính xác! Phát âm rất tốt.' : '💡 Gần đúng rồi, bấm nghe mẫu và thử lại nhé.'}
+          </div>
+        `;
+      };
+      rec.onerror = () => {
+        box.innerHTML = `<span class="text-amber-600">Không nhận được giọng nói. Vui lòng cấp quyền Micro và thử lại.</span>`;
+      };
+      rec.start();
+    }
+
+    let currentFC = LESSONS[0];
+
+    function nextFlashcard() {
+      currentFC = LESSONS[Math.floor(Math.random() * LESSONS.length)];
+      document.getElementById('fc-category').textContent = currentFC.cat === 'daily' ? '💬 Hàng ngày' : '🏭 Nhà máy & KT';
+      document.getElementById('fc-vi').textContent = currentFC.vi;
+      document.getElementById('fc-zh').textContent = currentFC.zh;
+      document.getElementById('fc-pinyin').textContent = currentFC.py;
+      document.getElementById('fc-answer').classList.add('hidden');
+      document.getElementById('fc-feedback').classList.add('hidden');
+      document.getElementById('btn-fc-reveal').textContent = 'Hiện đáp án';
+    }
+
+    function toggleFlashcardAnswer() {
+      const box = document.getElementById('fc-answer');
+      const btn = document.getElementById('btn-fc-reveal');
+      if (box.classList.contains('hidden')) {
+        box.classList.remove('hidden');
+        btn.textContent = 'Ẩn đáp án';
+      } else {
+        box.classList.add('hidden');
+        btn.textContent = 'Hiện đáp án';
+      }
+    }
+
+    function speakCurrentFlashcard(rate) {
+      speakText(currentFC.zh, rate);
+    }
+
+    function recordFlashcard() {
+      const rec = getRecognition();
+      if (!rec) {
+        showToast('Safari hiện tại chưa hỗ trợ SpeechRecognition trực tiếp.');
+        return;
+      }
+      const btn = document.getElementById('btn-fc-record');
+      const txt = document.getElementById('fc-record-text');
+      btn.classList.add('recording-pulse');
+      txt.textContent = 'Đang nghe...';
+
+      rec.onresult = (e) => {
+        const heard = e.results[0][0].transcript;
+        const ok = normalizeZh(heard) === normalizeZh(currentFC.zh);
+        document.getElementById('fc-feedback').classList.remove('hidden');
+        document.getElementById('fc-transcript').textContent = heard;
+        const scoreEl = document.getElementById('fc-score');
+        if (ok) {
+          scoreEl.textContent = '✅ Tuyệt vời! Bạn nói đúng câu mẫu.';
+          scoreEl.className = 'font-semibold pt-1 text-teal-600';
+        } else {
+          scoreEl.textContent = '💡 Chưa khớp hẳn. Hãy mở đáp án nghe mẫu và thử lại.';
+          scoreEl.className = 'font-semibold pt-1 text-amber-600';
+        }
+        document.getElementById('fc-answer').classList.remove('hidden');
+        document.getElementById('btn-fc-reveal').textContent = 'Ẩn đáp án';
+      };
+      rec.onerror = () => showToast('Vui lòng cho phép quyền Micro để thu âm.');
+      rec.onend = () => {
+        btn.classList.remove('recording-pulse');
+        txt.textContent = 'Thu âm & Kiểm tra';
+      };
+      rec.start();
+    }
+
+    // ==========================================
+    // 6. ĐIỀU HƯỚNG TAB, MODAL & TOAST
+    // ==========================================
+    function switchView(view) {
+      ['lessons', 'practice', 'guide'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const nav = document.getElementById(`nav-${v}`);
+        if (v === view) {
+          nav.classList.remove('text-slate-400', 'font-medium');
+          nav.classList.add('text-teal-600', 'font-semibold');
+        } else {
+          nav.classList.remove('text-teal-600', 'font-semibold');
+          nav.classList.add('text-slate-400', 'font-medium');
+        }
+      });
+    }
+
+    function openInstallModal() {
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // Khởi tạo ứng dụng
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStatsUI();
+      renderTimer();
+      renderLessons();
+      nextFlashcard();
+    });
+  </script>
+</body>
+</html>
